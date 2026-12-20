@@ -80,6 +80,22 @@ class OrderSearchTest extends IntegrationTest {
     }
 
     @Test
+    void exactIstMidnightBelongsToTheNewDayAndTheLastMicrosecondToTheOldOne() {
+        String sku = createProduct("10.00", 100);
+        String destination = uniqueDestination();
+        clock.set(OffsetDateTime.parse("2027-01-05T23:59:59.999999+05:30").toInstant());
+        long lastMicroOfFifth = orderAt(sku, destination, uniqueReference());
+        clock.set(OffsetDateTime.parse("2027-01-06T00:00:00+05:30").toInstant());
+        long midnightOfSixth = orderAt(sku, destination, uniqueReference());
+
+        List<JsonNode> fifth = items("/api/dispatch-orders?from=2027-01-05&to=2027-01-05&destination=" + destination);
+        List<JsonNode> sixth = items("/api/dispatch-orders?from=2027-01-06&to=2027-01-06&destination=" + destination);
+
+        assertThat(fifth).extracting(i -> i.get("id").asLong()).containsExactly(lastMicroOfFifth);
+        assertThat(sixth).extracting(i -> i.get("id").asLong()).containsExactly(midnightOfSixth);
+    }
+
+    @Test
     void customerReferenceSearchIsExactNotPrefix() {
         String sku = createProduct("10.00", 100);
         String reference = uniqueReference();
