@@ -54,6 +54,11 @@ public class DispatchOrderController {
         return orderService.search(new OrderSearch(status, destination, customerReference, from, to, after, size));
     }
 
+    @PostMapping("/{id}/confirm")
+    public OrderResponse confirm(@PathVariable long id) {
+        return orderService.confirm(id);
+    }
+
     @GetMapping("/{id}")
     public OrderResponse get(@PathVariable long id) {
         return orderService.get(id);

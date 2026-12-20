@@ -22,9 +22,10 @@ mvn test
 |---|---|---|
 | POST | `/api/products` | Create a product (`sku`, `name`, `unitPrice`, `onHand`, `active`) |
 | PUT | `/api/products/{id}` | Update name, price, on-hand stock and active flag |
-| GET | `/api/products/{id}` | Get a product |
+| GET | `/api/products/{id}` | Get a product, with `reserved` and `available` (on-hand minus reserved) |
 | POST | `/api/dispatch-orders` | Create a pending order (`destination`, `customerReference`, `items[{sku, quantity}]`) |
 | GET | `/api/dispatch-orders/{id}` | Get an order with its lines, status and value |
+| POST | `/api/dispatch-orders/{id}/confirm` | Confirm a pending order: reserve stock for every line, or 409 and reserve nothing |
 | GET | `/api/dispatch-orders?status=&destination=&customerReference=&from=&to=&size=&cursor=` | Search orders, newest first; `from`/`to` are IST dates (inclusive); pass `nextCursor` back as `cursor` for the next page |
 
 ```bash
@@ -49,5 +50,5 @@ Every error response has the same JSON shape:
 |---|---------|----|
 | 1 | Products and Dispatch Order API | [#1](../../pull/1) |
 | 2 | Dispatch Order Search | [#2](../../pull/2) |
-| 3 | Atomic Stock Reservation | |
+| 3 | Atomic Stock Reservation | [#3](../../pull/3) |
 | 4 | Shipment, Cancellation and Dispatch Report | |

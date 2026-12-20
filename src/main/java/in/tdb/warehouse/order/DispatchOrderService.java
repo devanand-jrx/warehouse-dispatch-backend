@@ -19,13 +19,15 @@ public class DispatchOrderService {
     private final DispatchOrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final OrderSearchQuery orderSearchQuery;
+    private final StockReservation stockReservation;
     private final Clock clock;
 
     public DispatchOrderService(DispatchOrderRepository orderRepository, ProductRepository productRepository,
-                                OrderSearchQuery orderSearchQuery, Clock clock) {
+                                OrderSearchQuery orderSearchQuery, StockReservation stockReservation, Clock clock) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.orderSearchQuery = orderSearchQuery;
+        this.stockReservation = stockReservation;
         this.clock = clock;
     }
 
@@ -50,8 +52,26 @@ public class DispatchOrderService {
 
     @Transactional(readOnly = true)
     public OrderResponse get(long id) {
-        return OrderResponse.from(orderRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Dispatch order", id)));
+        return OrderResponse.from(find(id));
+    }
+
+    @Transactional
+    public OrderResponse confirm(long id) {
+        if (orderRepository.changeStatus(id, OrderStatus.PENDING, OrderStatus.CONFIRMED) == 0) {
+            throw notInStatus(find(id), OrderStatus.PENDING);
+        }
+        DispatchOrder order = find(id);
+        stockReservation.reserveAllOrThrow(order.getItems());
+        return OrderResponse.from(order);
+    }
+
+    private DispatchOrder find(long id) {
+        return orderRepository.findById(id).orElseThrow(() -> ApiException.notFound("Dispatch order", id));
+    }
+
+    private static ApiException notInStatus(DispatchOrder order, OrderStatus expected) {
+        return ApiException.conflict("ORDER_NOT_" + expected, "Dispatch order " + order.getId() + " is "
+                + order.getStatus() + ", expected " + expected);
     }
 
     @Transactional(readOnly = true)

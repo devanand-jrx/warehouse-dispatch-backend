@@ -46,7 +46,11 @@ public class ProductService {
 
     @Transactional
     public ProductResponse update(long id, UpdateProductRequest request) {
-        Product product = find(id);
+        Product product = productRepository.lockById(id).orElseThrow(() -> ApiException.notFound("Product", id));
+        if (request.onHand() < product.getReserved()) {
+            throw ApiException.conflict("STOCK_BELOW_RESERVED", "On-hand stock for " + product.getSku()
+                    + " cannot go below its reserved stock of " + product.getReserved());
+        }
         product.update(request.name(), request.unitPrice(), request.onHand(), request.active());
         return ProductResponse.from(productRepository.saveAndFlush(product));
     }
