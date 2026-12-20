@@ -16,6 +16,23 @@ mvn spring-boot:run          # http://localhost:8080
 mvn test
 ```
 
+## API
+
+| Method | Path | What |
+|---|---|---|
+| POST | `/api/products` | Create a product (`sku`, `name`, `unitPrice`, `onHand`, `active`) |
+| PUT | `/api/products/{id}` | Update name, price, on-hand stock and active flag |
+| GET | `/api/products/{id}` | Get a product |
+| POST | `/api/dispatch-orders` | Create a pending order (`destination`, `customerReference`, `items[{sku, quantity}]`) |
+| GET | `/api/dispatch-orders/{id}` | Get an order with its lines, status and value |
+
+```bash
+curl -X POST localhost:8080/api/products -H 'Content-Type: application/json' \
+  -d '{"sku":"BOX-S","name":"Small box","unitPrice":125.00,"onHand":10}'
+curl -X POST localhost:8080/api/dispatch-orders -H 'Content-Type: application/json' \
+  -d '{"destination":"Kochi","customerReference":"CUST-1","items":[{"sku":"BOX-S","quantity":4}]}'
+```
+
 ## Error format
 
 Every error response has the same JSON shape:
@@ -29,7 +46,7 @@ Every error response has the same JSON shape:
 
 | # | Problem | PR |
 |---|---------|----|
-| 1 | Products and Dispatch Order API | |
+| 1 | Products and Dispatch Order API | [#1](../../pull/1) |
 | 2 | Dispatch Order Search | |
 | 3 | Atomic Stock Reservation | |
 | 4 | Shipment, Cancellation and Dispatch Report | |
