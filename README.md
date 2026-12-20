@@ -23,6 +23,7 @@ mvn test
 | POST | `/api/products` | Create a product (`sku`, `name`, `unitPrice`, `onHand`, `active`) |
 | PUT | `/api/products/{id}` | Update name, price, on-hand stock and active flag |
 | GET | `/api/products/{id}` | Get a product, with `reserved` and `available` (on-hand minus reserved) |
+| GET | `/api/products` | List products in id order: optional `active`, `afterId` (default 0), `size` 1–100 (default 20); pass `nextAfterId` from a page as `afterId` for the next |
 | POST | `/api/dispatch-orders` | Create a pending order (`destination`, `customerReference`, `items[{sku, quantity}]`) |
 | GET | `/api/dispatch-orders/{id}` | Get an order with its lines, status and value |
 | POST | `/api/dispatch-orders/{id}/confirm` | Confirm a pending order: reserve stock for every line, or 409 and reserve nothing |
