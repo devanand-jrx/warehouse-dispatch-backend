@@ -25,6 +25,7 @@ mvn test
 | GET | `/api/products/{id}` | Get a product |
 | POST | `/api/dispatch-orders` | Create a pending order (`destination`, `customerReference`, `items[{sku, quantity}]`) |
 | GET | `/api/dispatch-orders/{id}` | Get an order with its lines, status and value |
+| GET | `/api/dispatch-orders?status=&destination=&customerReference=&from=&to=&size=&cursor=` | Search orders, newest first; `from`/`to` are IST dates (inclusive); pass `nextCursor` back as `cursor` for the next page |
 
 ```bash
 curl -X POST localhost:8080/api/products -H 'Content-Type: application/json' \
@@ -47,6 +48,6 @@ Every error response has the same JSON shape:
 | # | Problem | PR |
 |---|---------|----|
 | 1 | Products and Dispatch Order API | [#1](../../pull/1) |
-| 2 | Dispatch Order Search | |
+| 2 | Dispatch Order Search | [#2](../../pull/2) |
 | 3 | Atomic Stock Reservation | |
 | 4 | Shipment, Cancellation and Dispatch Report | |
