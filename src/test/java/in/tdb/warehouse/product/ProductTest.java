@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import in.tdb.warehouse.support.IntegrationTest;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,23 @@ class ProductTest extends IntegrationTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getBody().get("code").asText()).isEqualTo("SKU_TAKEN");
+    }
+
+    @Test
+    void simultaneousCreatesOfOneSkuGiveOneProductAndSkuTakenForTheRest() throws Exception {
+        String sku = uniqueSku();
+
+        List<ResponseEntity<JsonNode>> responses = simultaneously(10,
+                n -> post("/api/products", productBody(n % 2 == 0 ? sku : sku.toLowerCase(), "10.00", 1, true)));
+
+        assertThat(responses).filteredOn(r -> r.getStatusCode() == HttpStatus.CREATED).hasSize(1);
+        assertThat(responses).filteredOn(r -> r.getStatusCode() != HttpStatus.CREATED)
+                .hasSize(9)
+                .allSatisfy(r -> {
+                    assertThat(r.getStatusCode()).as("%s", r.getBody()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(r.getBody().get("code").asText()).isEqualTo("SKU_TAKEN");
+                });
+        assertThat(jdbc.queryForObject("select count(*) from product where sku = ?", Integer.class, sku)).isEqualTo(1);
     }
 
     @Test

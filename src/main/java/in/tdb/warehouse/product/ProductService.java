@@ -1,11 +1,15 @@
 package in.tdb.warehouse.product;
 
 import in.tdb.warehouse.common.ApiException;
+import java.util.Locale;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ProductService {
+
+    private static final String UNIQUE_SKU_CONSTRAINT = "uq_product_sku";
 
     private final ProductRepository productRepository;
 
@@ -17,11 +21,27 @@ public class ProductService {
     public ProductResponse create(CreateProductRequest request) {
         String sku = Product.normalizeSku(request.sku());
         if (productRepository.existsBySku(sku)) {
-            throw ApiException.conflict("SKU_TAKEN", "SKU " + sku + " already exists");
+            throw skuTaken(sku);
         }
         Product product = new Product(sku, request.name(), request.unitPrice(), request.onHand(),
                 request.activeOrDefault());
-        return ProductResponse.from(productRepository.saveAndFlush(product));
+        try {
+            return ProductResponse.from(productRepository.saveAndFlush(product));
+        } catch (DataIntegrityViolationException ex) {
+            if (violatesUniqueSku(ex)) {
+                throw skuTaken(sku);
+            }
+            throw ex;
+        }
+    }
+
+    private static ApiException skuTaken(String sku) {
+        return ApiException.conflict("SKU_TAKEN", "SKU " + sku + " already exists");
+    }
+
+    private static boolean violatesUniqueSku(DataIntegrityViolationException ex) {
+        String cause = String.valueOf(ex.getMostSpecificCause().getMessage()).toLowerCase(Locale.ROOT);
+        return cause.contains(UNIQUE_SKU_CONSTRAINT);
     }
 
     @Transactional
