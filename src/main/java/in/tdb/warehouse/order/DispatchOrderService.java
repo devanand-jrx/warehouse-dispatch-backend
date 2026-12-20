@@ -4,6 +4,8 @@ import in.tdb.warehouse.common.ApiException;
 import in.tdb.warehouse.product.Product;
 import in.tdb.warehouse.product.ProductRepository;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +65,39 @@ public class DispatchOrderService {
         DispatchOrder order = find(id);
         stockReservation.reserveAllOrThrow(order.getItems());
         return OrderResponse.from(order);
+    }
+
+    @Transactional
+    public OrderResponse ship(long id) {
+        Instant now = now();
+        if (orderRepository.markShipped(id, now, OrderStatus.CONFIRMED, OrderStatus.SHIPPED) == 0) {
+            throw notInStatus(find(id), OrderStatus.CONFIRMED);
+        }
+        DispatchOrder order = find(id);
+        stockReservation.removeShippedStock(id, order.getItems());
+        return OrderResponse.from(order);
+    }
+
+    @Transactional
+    public OrderResponse cancel(long id) {
+        DispatchOrder order = orderRepository.lockById(id)
+                .orElseThrow(() -> ApiException.notFound("Dispatch order", id));
+        if (order.getStatus() == OrderStatus.SHIPPED) {
+            throw ApiException.conflict("ORDER_SHIPPED", "Dispatch order " + id + " has shipped and cannot be cancelled");
+        }
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            return OrderResponse.from(order);
+        }
+        if (order.getStatus() == OrderStatus.CONFIRMED) {
+            stockReservation.releaseAll(id, order.getItems());
+            order = find(id);
+        }
+        order.cancel(now());
+        return OrderResponse.from(order);
+    }
+
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
 
     private DispatchOrder find(long id) {
