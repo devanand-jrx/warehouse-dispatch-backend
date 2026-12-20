@@ -108,6 +108,11 @@ class ShipAndCancelTest extends IntegrationTest {
             List<ResponseEntity<JsonNode>> responses = simultaneously(2, n -> action(orderId, n == 0 ? "ship" : "cancel"));
 
             assertThat(responses).filteredOn(r -> r.getStatusCode() == HttpStatus.OK).as("%s", responses).hasSize(1);
+            assertThat(responses).filteredOn(r -> r.getStatusCode() != HttpStatus.OK).singleElement()
+                    .satisfies(loser -> {
+                        assertThat(loser.getStatusCode()).as("%s", loser.getBody()).isEqualTo(HttpStatus.CONFLICT);
+                        assertThat(loser.getBody().get("code").asText()).isIn("ORDER_SHIPPED", "ORDER_NOT_CONFIRMED");
+                    });
             assertThat(reserved(sku)).isZero();
             String status = jdbc.queryForObject("select status from dispatch_order where id = ?", String.class, orderId);
             assertThat(onHand(sku)).as("order ended %s", status).isEqualTo(status.equals("SHIPPED") ? 7 : 10);
