@@ -18,12 +18,14 @@ public class DispatchOrderService {
 
     private final DispatchOrderRepository orderRepository;
     private final ProductRepository productRepository;
+    private final OrderSearchQuery orderSearchQuery;
     private final Clock clock;
 
     public DispatchOrderService(DispatchOrderRepository orderRepository, ProductRepository productRepository,
-                                Clock clock) {
+                                OrderSearchQuery orderSearchQuery, Clock clock) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
+        this.orderSearchQuery = orderSearchQuery;
         this.clock = clock;
     }
 
@@ -50,6 +52,22 @@ public class DispatchOrderService {
     public OrderResponse get(long id) {
         return OrderResponse.from(orderRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Dispatch order", id)));
+    }
+
+    @Transactional(readOnly = true)
+    public OrderPage search(OrderSearch search) {
+        if (search.from() != null && search.to() != null && search.from().isAfter(search.to())) {
+            throw ApiException.badRequest("INVALID_DATE_RANGE", "from must be on or before to");
+        }
+        List<DispatchOrder> rows = orderSearchQuery.findPagePlusOne(search);
+        boolean hasMore = rows.size() > search.size();
+        List<DispatchOrder> page = hasMore ? rows.subList(0, search.size()) : rows;
+        String nextCursor = null;
+        if (hasMore) {
+            DispatchOrder last = page.get(page.size() - 1);
+            nextCursor = new OrderSearchCursor(last.getCreatedAt(), last.getId()).encode();
+        }
+        return new OrderPage(page.stream().map(OrderPage.Summary::from).toList(), nextCursor);
     }
 
     private static void rejectUnknownOrInactive(Set<String> skus, Map<String, Product> productsBySku) {
