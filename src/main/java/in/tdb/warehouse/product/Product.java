@@ -29,6 +29,9 @@ public class Product {
     @Column(name = "on_hand", nullable = false)
     private int onHand;
 
+    @Column(nullable = false, insertable = false, updatable = false)
+    private int reserved;
+
     @Column(nullable = false)
     private boolean active;
 
@@ -69,6 +72,14 @@ public class Product {
 
     public int getOnHand() {
         return onHand;
+    }
+
+    public int getReserved() {
+        return reserved;
+    }
+
+    public int getAvailable() {
+        return onHand - reserved;
     }
 
     public boolean isActive() {
