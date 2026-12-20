@@ -1,8 +1,10 @@
 package in.tdb.warehouse.product;
 
 import in.tdb.warehouse.common.ApiException;
+import java.util.List;
 import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +60,15 @@ public class ProductService {
     @Transactional(readOnly = true)
     public ProductResponse get(long id) {
         return ProductResponse.from(find(id));
+    }
+
+    @Transactional(readOnly = true)
+    public ProductPage list(Boolean active, long afterId, int size) {
+        List<Product> rows = productRepository.findPageAfter(afterId, active, Limit.of(size + 1));
+        boolean hasMore = rows.size() > size;
+        List<Product> page = hasMore ? rows.subList(0, size) : rows;
+        Long nextAfterId = hasMore ? page.get(page.size() - 1).getId() : null;
+        return new ProductPage(page.stream().map(ProductResponse::from).toList(), nextAfterId);
     }
 
     private Product find(long id) {
