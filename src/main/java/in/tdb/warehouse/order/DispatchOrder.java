@@ -45,6 +45,12 @@ public class DispatchOrder {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "shipped_at")
+    private Instant shippedAt;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<DispatchOrderItem> items = new ArrayList<>();
@@ -63,6 +69,11 @@ public class DispatchOrder {
         DispatchOrderItem item = new DispatchOrderItem(this, product, quantity);
         items.add(item);
         orderValue = orderValue.add(item.getLineValue());
+    }
+
+    void cancel(Instant at) {
+        this.status = OrderStatus.CANCELLED;
+        this.cancelledAt = at;
     }
 
     public Long getId() {
@@ -87,6 +98,14 @@ public class DispatchOrder {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getShippedAt() {
+        return shippedAt;
+    }
+
+    public Instant getCancelledAt() {
+        return cancelledAt;
     }
 
     public List<DispatchOrderItem> getItems() {

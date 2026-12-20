@@ -25,4 +25,15 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             where p.id = :id and p.active = true and p.onHand - p.reserved >= :quantity
             """)
     int reserveIfAvailable(long id, int quantity);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Product p set p.reserved = p.reserved - :quantity where p.id = :id and p.reserved >= :quantity")
+    int releaseReserved(long id, int quantity);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Product p set p.onHand = p.onHand - :quantity, p.reserved = p.reserved - :quantity
+            where p.id = :id and p.reserved >= :quantity
+            """)
+    int removeShippedStock(long id, int quantity);
 }

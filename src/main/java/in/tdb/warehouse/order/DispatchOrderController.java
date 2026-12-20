@@ -59,6 +59,16 @@ public class DispatchOrderController {
         return orderService.confirm(id);
     }
 
+    @PostMapping("/{id}/ship")
+    public OrderResponse ship(@PathVariable long id) {
+        return orderService.ship(id);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public OrderResponse cancel(@PathVariable long id) {
+        return orderService.cancel(id);
+    }
+
     @GetMapping("/{id}")
     public OrderResponse get(@PathVariable long id) {
         return orderService.get(id);

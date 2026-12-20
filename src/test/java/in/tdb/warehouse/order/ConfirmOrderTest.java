@@ -122,14 +122,6 @@ class ConfirmOrderTest extends IntegrationTest {
         return jdbc.queryForObject("select id from product where sku = ?", Long.class, sku);
     }
 
-    private int reserved(String sku) {
-        return jdbc.queryForObject("select reserved from product where sku = ?", Integer.class, sku);
-    }
-
-    private int onHand(String sku) {
-        return jdbc.queryForObject("select on_hand from product where sku = ?", Integer.class, sku);
-    }
-
     private String status(long orderId) {
         return jdbc.queryForObject("select status from dispatch_order where id = ?", String.class, orderId);
     }

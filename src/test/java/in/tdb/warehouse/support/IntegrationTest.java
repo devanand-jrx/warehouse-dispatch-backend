@@ -125,6 +125,25 @@ public abstract class IntegrationTest {
         return response.getBody().get("id").asLong();
     }
 
+    protected ResponseEntity<JsonNode> action(long orderId, String action) {
+        return post("/api/dispatch-orders/" + orderId + "/" + action, null);
+    }
+
+    protected long confirmedOrder(String sku, int quantity) {
+        long orderId = createOrderId(sku, quantity);
+        ResponseEntity<JsonNode> confirmed = action(orderId, "confirm");
+        assertThat(confirmed.getStatusCode()).as("%s", confirmed.getBody()).isEqualTo(HttpStatus.OK);
+        return orderId;
+    }
+
+    protected int onHand(String sku) {
+        return jdbc.queryForObject("select on_hand from product where sku = ?", Integer.class, sku);
+    }
+
+    protected int reserved(String sku) {
+        return jdbc.queryForObject("select reserved from product where sku = ?", Integer.class, sku);
+    }
+
     protected List<ResponseEntity<JsonNode>> simultaneously(int requests, IntFunction<ResponseEntity<JsonNode>> call)
             throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(requests);
