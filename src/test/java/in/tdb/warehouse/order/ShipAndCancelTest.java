@@ -100,6 +100,21 @@ class ShipAndCancelTest extends IntegrationTest {
     }
 
     @Test
+    void racingShipAndCancelLeaveExactlyOneOutcomeWithConsistentStock() throws Exception {
+        for (int round = 0; round < 10; round++) {
+            String sku = createProduct("10.00", 10);
+            long orderId = confirmedOrder(sku, 3);
+
+            List<ResponseEntity<JsonNode>> responses = simultaneously(2, n -> action(orderId, n == 0 ? "ship" : "cancel"));
+
+            assertThat(responses).filteredOn(r -> r.getStatusCode() == HttpStatus.OK).as("%s", responses).hasSize(1);
+            assertThat(reserved(sku)).isZero();
+            String status = jdbc.queryForObject("select status from dispatch_order where id = ?", String.class, orderId);
+            assertThat(onHand(sku)).as("order ended %s", status).isEqualTo(status.equals("SHIPPED") ? 7 : 10);
+        }
+    }
+
+    @Test
     void unknownOrderIs404ForShipAndCancel() {
         assertThat(action(999_999, "ship").getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(action(999_999, "cancel").getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
